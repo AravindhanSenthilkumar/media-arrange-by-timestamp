@@ -42,9 +42,9 @@ npm start
 npm test
 ```
 
-## Build macOS App (`.app`, `.dmg`, `.zip`)
+## Build macOS App (`.app`, `.dmg`)
 
 ```bash
 npm run pack:mac   # Builds dist/mac-arm64/Media Arrange.app
-npm run dist:mac   # Builds DMG & ZIP installers in dist/
+npm run dist:mac   # Builds DMG installer in dist/ (and removes unpacked dist/mac-arm64/)
 ```
