@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none';"
+  >
+  <title>Media Arrange</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="titlebar">
+    <div class="titlebar-drag">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="8.5" cy="9.5" r="1.6" fill="currentColor"/>
+          <path d="M4.5 17l4.6-4.6a1 1 0 0 1 1.4 0L14 16l2.3-2.3a1 1 0 0 1 1.4 0L20 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1>Media Arrange</h1>
+        <span class="subtitle">Copy &amp; rename photos and videos by capture timestamp</span>
+      </div>
+    </div>
+    <div class="titlebar-right">
+      <span id="exiftool-badge" class="status-chip status-chip--neutral" role="status" aria-live="polite">
+        Checking ExifTool…
+      </span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div id="exiftool-banner" class="alert alert--warning" role="alert" hidden>
+      <div class="alert-content">
+        <strong>ExifTool is required to read photo and video metadata.</strong>
+        <p id="exiftool-banner-msg">Install it using Homebrew: <code>brew install exiftool</code></p>
+      </div>
+      <div class="alert-actions">
+        <button id="btn-copy-brew" type="button" class="btn btn--secondary btn--sm">Copy command</button>
+        <button id="btn-recheck-exiftool" type="button" class="btn btn--secondary btn--sm">Re-check</button>
+      </div>
+    </div>
+
+    <section class="setup-card" aria-label="Folder selection and controls">
+      <div class="folder-grid">
+        <div class="folder-field" id="source-dropzone" data-dropzone="source">
+          <div class="folder-field-head">
+            <label for="source-path-input">Source folder</label>
+            <span class="field-hint">Originals are never modified</span>
+          </div>
+          <div class="folder-input-row">
+            <input
+              id="source-path-input"
+              type="text"
+              placeholder="Choose or drop source folder…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="validation-error"
+            >
+            <button id="btn-browse-source" type="button" class="btn btn--secondary">Browse…</button>
+          </div>
+        </div>
+
+        <div class="folder-field" id="target-dropzone" data-dropzone="target">
+          <div class="folder-field-head">
+            <label for="target-path-input">Target folder</label>
+            <span class="field-hint">Folder structure &amp; extensions preserved</span>
+          </div>
+          <div class="folder-input-row">
+            <input
+              id="target-path-input"
+              type="text"
+              placeholder="Choose or drop target folder…"
+              autocomplete="off"
+              spellcheck="false"
+              aria-describedby="validation-error"
+            >
+            <button id="btn-browse-target" type="button" class="btn btn--secondary">Browse…</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="validation-error" class="validation-error" role="alert" hidden></p>
+
+      <div class="controls-bar">
+        <div class="options-group">
+          <label class="checkbox-label" for="opt-fallback">
+            <input id="opt-fallback" type="checkbox" checked>
+            <span>Fallback to file creation date if metadata date is missing</span>
+          </label>
+          <span class="format-pill" aria-label="Naming format">
+            <code>PHOTO_YYYYMMDDHHMMSS.ext</code>
+            <span aria-hidden="true">/</span>
+            <code>VIDEO_YYYYMMDDHHMMSS.ext</code>
+          </span>
+        </div>
+
+        <div class="actions-group">
+          <button id="btn-reset" type="button" class="btn btn--ghost" disabled>Reset</button>
+          <button id="btn-preview" type="button" class="btn btn--secondary" disabled>Preview</button>
+          <button id="btn-cancel" type="button" class="btn btn--danger" hidden>Cancel</button>
+          <button id="btn-start" type="button" class="btn btn--primary" disabled>Arrange &amp; Copy</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="boxes-grid" aria-label="File processing overview">
+      <!-- Box 1: Source Folder Files -->
+      <article class="panel panel--source" aria-labelledby="heading-source">
+        <header class="panel-header">
+          <div class="panel-title-row">
+            <h2 id="heading-source">Source Folder Files</h2>
+            <span id="count-source" class="count-badge">0</span>
+          </div>
+          <div class="panel-meta" id="meta-source">No folder selected</div>
+          <div class="panel-toolbar">
+            <label for="search-source" class="visually-hidden">Filter source files</label>
+            <input id="search-source" type="search" class="panel-search" placeholder="Filter files…">
+          </div>
+        </header>
+        <div class="panel-body" id="list-source" role="region" aria-label="Source files list" tabindex="0">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h4l2 2h7A2.5 2.5 0 0 1 21 9.5v8A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-10z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <p>Select a source folder to list all discovered files.</p>
+          </div>
+        </div>
+        <footer class="panel-footer" id="footer-source" hidden>
+          <span id="shown-source"></span>
+          <button id="btn-more-source" type="button" class="link-btn" hidden>Show more</button>
+        </footer>
+      </article>
+
+      <!-- Box 2: Converted Files -->
+      <article class="panel panel--converted" aria-labelledby="heading-converted">
+        <header class="panel-header">
+          <div class="panel-title-row">
+            <h2 id="heading-converted">Converted Files</h2>
+            <span id="count-converted" class="count-badge count-badge--success">0</span>
+          </div>
+          <div class="panel-meta" id="meta-converted">Ready to arrange</div>
+          <div class="panel-toolbar">
+            <label for="search-converted" class="visually-hidden">Filter converted files</label>
+            <input id="search-converted" type="search" class="panel-search" placeholder="Filter renamed files…">
+            <button id="btn-open-target" type="button" class="btn btn--ghost btn--xs" disabled>Open Target</button>
+          </div>
+        </header>
+        <div class="panel-body" id="list-converted" role="region" aria-label="Converted files list" tabindex="0">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M8.5 12.2l2.3 2.3 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <p>Successfully renamed and copied files appear here.</p>
+          </div>
+        </div>
+        <footer class="panel-footer" id="footer-converted" hidden>
+          <span id="shown-converted"></span>
+          <button id="btn-more-converted" type="button" class="link-btn" hidden>Show more</button>
+        </footer>
+      </article>
+
+      <!-- Box 3: Failed Files -->
+      <article class="panel panel--failed" aria-labelledby="heading-failed">
+        <header class="panel-header">
+          <div class="panel-title-row">
+            <h2 id="heading-failed">Failed Files</h2>
+            <span id="count-failed" class="count-badge count-badge--danger">0</span>
+          </div>
+          <div class="panel-meta" id="meta-failed">No failures</div>
+          <div class="filter-pills" role="group" aria-label="Filter failed files by category">
+            <button type="button" class="pill is-active" data-failed-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="pill" data-failed-filter="errors" aria-pressed="false">Errors</button>
+            <button type="button" class="pill" data-failed-filter="no_date" aria-pressed="false">No Date</button>
+            <button type="button" class="pill" data-failed-filter="not_media" aria-pressed="false">Not Media</button>
+          </div>
+          <div class="panel-toolbar">
+            <label for="search-failed" class="visually-hidden">Filter failed files</label>
+            <input id="search-failed" type="search" class="panel-search" placeholder="Filter failures…">
+            <button id="btn-retry-failed" type="button" class="btn btn--ghost btn--xs" disabled>Retry</button>
+            <button id="btn-export-failed" type="button" class="btn btn--ghost btn--xs" disabled>Export CSV</button>
+          </div>
+        </header>
+        <div class="panel-body" id="list-failed" role="region" aria-label="Failed files list" tabindex="0">
+          <div class="empty-state">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3.5l9 16H3l9-16z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M12 9.5v4.5M12 16.5h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <p>Metadata errors, missing dates, copy errors, and non-media files appear here.</p>
+          </div>
+        </div>
+        <footer class="panel-footer" id="footer-failed" hidden>
+          <span id="shown-failed"></span>
+          <button id="btn-more-failed" type="button" class="link-btn" hidden>Show more</button>
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <div class="statusbar-progress">
+      <span id="status-message" role="status" aria-live="polite">Choose a source and target folder to begin.</span>
+      <progress id="progress-bar" max="100" value="0" hidden></progress>
+    </div>
+    <div class="statusbar-actions">
+      <span id="status-counts" class="status-counts"></span>
+      <button id="btn-open-log" type="button" class="link-btn" hidden>Show log</button>
+    </div>
+  </footer>
+
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog" class="dialog-card">
+      <h2 id="confirm-title">Arrange &amp; Copy Media</h2>
+      <p id="confirm-body" class="dialog-body"></p>
+      <div class="dialog-paths">
+        <div><span class="dialog-label">Source</span><code id="confirm-source"></code></div>
+        <div><span class="dialog-label">Target</span><code id="confirm-target"></code></div>
+      </div>
+      <p class="dialog-note">Original files will <strong>not</strong> be modified or deleted.</p>
+      <div class="dialog-actions">
+        <button value="cancel" type="submit" class="btn btn--secondary">Cancel</button>
+        <button value="confirm" type="submit" class="btn btn--primary" autofocus>Start Copying</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

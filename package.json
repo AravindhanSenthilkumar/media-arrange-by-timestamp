@@ -1,0 +1,55 @@
+{
+  "name": "image-arrange-mac",
+  "productName": "Media Arrange",
+  "version": "1.0.0",
+  "description": "macOS desktop app to arrange photos and videos by capture metadata timestamp without modifying originals.",
+  "main": "src/main/main.js",
+  "author": "Aravindhan",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "check": "node --check src/main/main.js && node --check src/main/engine.js && node --check src/main/exiftool.js && node --check src/preload/preload.js && node --check src/renderer/app.js",
+    "pack:mac": "electron-builder --mac --dir",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "build": {
+    "appId": "com.aravindhan.media-arrange",
+    "productName": "Media Arrange",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.photography",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "darkModeSupport": true,
+      "hardenedRuntime": false,
+      "identity": null
+    },
+    "dmg": {
+      "title": "Media Arrange ${version}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}
